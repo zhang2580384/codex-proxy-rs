@@ -1,0 +1,92 @@
+name: Build fork image
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Image tag to build
+        required: false
+        default: 3.65.0-candy
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fork-image
+  cancel-in-progress: false
+
+jobs:
+  image:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
+    env:
+      CI: 'true'
+      CPR_IMAGE: codex-proxy-rs:${{ inputs.tag }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Resolve version
+        id: version
+        run: |
+          version="$(ruby -ryaml -e 'puts YAML.load_file("release/version.yaml").fetch("version")')"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "build_time=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+
+      - name: Read build toolchains
+        id: toolchains
+        run: ruby .github/scripts/toolchains.rb >> "$GITHUB_OUTPUT"
+
+      - name: Build frontend
+        uses: ./.github/actions/build-frontend
+
+      - name: Build binary
+        uses: ./.github/actions/build-binary
+        with:
+          rust: ${{ steps.toolchains.outputs.rust }}
+          target: x86_64-unknown-linux-gnu
+          platform: linux-amd64
+          rust-image: ${{ steps.toolchains.outputs.rust_image }}
+        env:
+          CPR_VERSION: ${{ steps.version.outputs.version }}
+          CPR_GIT_SHA: ${{ github.sha }}
+          CPR_BUILD_TIME: ${{ steps.version.outputs.build_time }}
+          CPR_BUILD_TYPE: release
+
+      - name: Prepare prebuilt image context
+        env:
+          CPR_VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist/docker-artifacts/codex-proxy-rs-linux-amd64 dist/docker/web/dist
+          cp dist/binaries/linux-amd64/codex-proxy-rs dist/docker-artifacts/codex-proxy-rs-linux-amd64/codex-proxy-rs
+          cp -R frontend/dist/. dist/docker/web/dist/
+          ruby -r './.github/scripts/release-metadata' -e '
+            ReleaseMetadata.seal_manifest(
+              "version" => ENV.fetch("CPR_VERSION"),
+              "git_sha" => ENV.fetch("GITHUB_SHA")
+            )'
+          MATRIX_OS=linux MATRIX_ARCH=amd64 MATRIX_BINARY=codex-proxy-rs \
+            ruby .github/scripts/package-release.rb image
+
+      - name: Build runtime image
+        run: |
+          set -euo pipefail
+          docker build \
+            --file deploy/Dockerfile \
+            --target runtime-prebuilt \
+            --build-arg CPR_PREBUILT_DIR=dist/docker \
+            --build-arg TARGETARCH=amd64 \
+            --build-arg CPR_GIT_SHA="$GITHUB_SHA" \
+            --tag "$CPR_IMAGE" .
+
+      - name: Save image
+        run: docker save "$CPR_IMAGE" | gzip > codex-proxy-rs-image.tar.gz
+
+      - name: Upload image
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fork-image-${{ github.sha }}
+          path: codex-proxy-rs-image.tar.gz
+          if-no-files-found: error
+          retention-days: 7
