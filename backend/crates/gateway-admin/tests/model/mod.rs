@@ -4,6 +4,7 @@ mod account_groups;
 mod account_schedules;
 mod audit;
 mod backup;
+mod candy_check;
 mod client_keys;
 mod observability;
 mod plugins;

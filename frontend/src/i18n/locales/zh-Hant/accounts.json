@@ -1,5 +1,42 @@
 {
   "accounts": {
+    "candyCheck": {
+      "title": "糖果檢測",
+      "enable": "開啟糖果檢測",
+      "run": "立即檢測",
+      "rule": "僅檢測 OpenAI 帳號。發送糖果原題，完整回覆包含 21 即通過。",
+      "notEnabled": "已關閉",
+      "notChecked": "未檢測",
+      "passed": "已通過",
+      "failed": "答錯",
+      "error": "請求失敗",
+      "unauthorized": "未授權",
+      "rate_limited": "限流",
+      "stoppedUnauthorized": "連續 401 · 已停測",
+      "pausedScheduling": "已暫停排程",
+      "settings": {
+        "title": "糖果檢測設定",
+        "model": "檢測模型",
+        "reasoningEffort": "思考強度",
+        "intervalMinutes": "一般檢測週期",
+        "requestTimeoutSeconds": "單次請求逾時",
+        "defaultEnabled": "新建與匯入的 OpenAI 帳號預設開啟糖果檢測",
+        "pauseOnWrongAnswer": "答錯結果參與關閉排程",
+        "wrongAnswerThreshold": "單輪答錯請求次數",
+        "wrongAnswerRetrySeconds": "答錯後複檢等待",
+        "pauseOnRequestError": "其他請求失敗結果參與關閉排程",
+        "requestErrorThreshold": "單輪請求失敗次數",
+        "requestErrorRetrySeconds": "請求失敗後重試等待",
+        "resumeOnPass": "被糖果檢測關閉排程後，後續檢測通過時自動開啟排程",
+        "stopOnUnauthorized": "連續兩次 HTTP 401 後，自動關閉該帳號糖果檢測",
+        "pauseOnConsecutive429": "檢測連續兩次 HTTP 429 後，自動關閉該帳號排程",
+        "pauseOnRateLimit": "HTTP 429 限流期間，暫停該帳號糖果檢測",
+        "rateLimitCooldownMinutes": "HTTP 429 暫停檢測時長",
+        "maxConcurrency": "最大並行檢測數",
+        "minutes": "分鐘",
+        "seconds": "秒"
+      }
+    },
     "schedule": {
       "duty": {
         "onDuty": "排班 · 在班",

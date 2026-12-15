@@ -1,4 +1,19 @@
 export {
+  getAccountCandyCheckSettings,
+  getAccountCandyCheckStates,
+  runAccountCandyCheck,
+  setAccountCandyCheckEnabled,
+  updateAccountCandyCheckSettings,
+} from './candy'
+
+export type {
+  AccountCandyCheckOutcome,
+  AccountCandyCheckSettings,
+  AccountCandyCheckState,
+  AccountCandyCheckStatus,
+} from './candy'
+
+export {
   completeAccountOAuth,
   createAccountImportTask,
   exportAccounts,
@@ -100,6 +115,7 @@ export type {
 export { queryAccountSchedules, updateAccountSchedules } from './schedules'
 
 export type { AccountDailyShift, AccountSchedulePolicy, AccountScheduleTargetChange, ScheduleAccount, ScheduleGroup, ScheduleItem, SchedulePageQuery, ScheduleScope, ScheduleSummary } from './schedules'
+
 export type {
   Account,
   AccountCapabilities,

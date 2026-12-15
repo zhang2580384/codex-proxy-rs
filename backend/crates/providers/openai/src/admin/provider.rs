@@ -346,6 +346,15 @@ impl ProviderAdmin for OpenAiAdminProvider {
         build_connection_test_operation(upstream_model, input_text)
     }
 
+    async fn candy_check_operation(
+        &self,
+        upstream_model: &UpstreamModelId,
+        input_text: &str,
+        reasoning_effort: &str,
+    ) -> Result<Operation, ProviderAdminError> {
+        build_candy_check_operation(upstream_model, input_text, reasoning_effort)
+    }
+
     fn dashboard_wire_profile(&self) -> Option<DashboardWireProfile> {
         let profile = self.profile.snapshot();
         let release = self.desktop_release.snapshot();
@@ -1103,6 +1112,39 @@ fn build_connection_test_operation(
     );
     body.insert("stream".to_owned(), Value::Bool(true));
     body.insert("store".to_owned(), Value::Bool(false));
+    let payload = ProtocolPayload::json_object(OPENAI_PROTOCOL, body)
+        .map_err(|_| provider_admin_error(ProviderAdminErrorKind::Invalid))?;
+    Ok(Operation::Generate(GenerateRequest::from_protocol_payload(
+        payload,
+    )))
+}
+
+fn build_candy_check_operation(
+    upstream_model: &UpstreamModelId,
+    input_text: &str,
+    reasoning_effort: &str,
+) -> Result<Operation, ProviderAdminError> {
+    let mut body = Map::new();
+    body.insert(
+        "model".to_owned(),
+        Value::String(upstream_model.as_str().to_owned()),
+    );
+    body.insert(
+        "input".to_owned(),
+        serde_json::json!([{
+            "type": "message",
+            "role": "user",
+            "content": [{"type": "input_text", "text": input_text}]
+        }]),
+    );
+    body.insert("stream".to_owned(), Value::Bool(true));
+    body.insert("store".to_owned(), Value::Bool(false));
+    if !reasoning_effort.is_empty() {
+        body.insert(
+            "reasoning".to_owned(),
+            serde_json::json!({ "effort": reasoning_effort }),
+        );
+    }
     let payload = ProtocolPayload::json_object(OPENAI_PROTOCOL, body)
         .map_err(|_| provider_admin_error(ProviderAdminErrorKind::Invalid))?;
     Ok(Operation::Generate(GenerateRequest::from_protocol_payload(

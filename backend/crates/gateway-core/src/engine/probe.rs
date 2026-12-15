@@ -19,12 +19,15 @@ use crate::{
 pub enum AccountProbeTarget {
     ConnectionTest(ProviderAccountId),
     FreezeRecovery(ProviderAccountId),
+    CandyCheck(ProviderAccountId),
 }
 
 impl AccountProbeTarget {
     pub fn account_id(&self) -> &ProviderAccountId {
         match self {
-            Self::ConnectionTest(account) | Self::FreezeRecovery(account) => account,
+            Self::ConnectionTest(account)
+            | Self::FreezeRecovery(account)
+            | Self::CandyCheck(account) => account,
         }
     }
 
@@ -34,6 +37,8 @@ impl AccountProbeTarget {
                 (account, AccountEligibilityPolicy::BypassForDiagnostic)
             }
             Self::FreezeRecovery(account) => (account, AccountEligibilityPolicy::FreezeRecovery),
+            // 糖果检测需要探测已被停用的账号，只读凭据并以诊断模式绕过本地资格
+            Self::CandyCheck(account) => (account, AccountEligibilityPolicy::BypassForDiagnostic),
         }
     }
 }

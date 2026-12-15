@@ -1826,6 +1826,24 @@ OAuth 等待回调期间允许修改代理。提交时若代理已删除、停�
 - Antigravity 的 `providerErrorCode` 取 Google ErrorInfo 的 `reason`，`providerErrorType` 取 Google 的 `status`。
   `error` 优先展示可安全返回的上游消息，缺失时使用网关提示。验证链接不随连接测试返回
 
+### 账号糖果检测
+
+仅检测 OpenAI 账号。检测向账号发送固定的糖果题，回答包含 `21` 即通过。接口沿用管理会话认证：
+
+| 接口 | 请求与响应 |
+| --- | --- |
+| `GET /api/admin/accounts/candy-check/settings` | 返回 `{ settings }`，未保存时返回默认值 |
+| `POST /api/admin/accounts/candy-check/settings` | 请求体为完整设置对象，返回保存后的 `{ settings }` |
+| `GET /api/admin/accounts/candy-check/states` | 返回 `{ states }`，包含已有检测状态或显式启停过的账号 |
+| `POST /api/admin/accounts/candy-check/enable` | `{ accountIds, enabled }`，1–50 个 OpenAI 账号，返回 `{ states }` |
+| `POST /api/admin/accounts/candy-check/run` | `{ accountIds }`，1–50 个 OpenAI 账号；立即检测并返回 `{ outcomes }`，每项为 `{ accountId, passed, state }` |
+
+设置字段为 `model`、`reasoningEffort`、`intervalMinutes`、`requestTimeoutSeconds`、`defaultEnabled`、`pauseOnWrongAnswer`、`wrongAnswerThreshold`、`wrongAnswerRetrySeconds`、`pauseOnRequestError`、`requestErrorThreshold`、`requestErrorRetrySeconds`、`resumeOnPass`、`stopOnUnauthorized`、`pauseOnConsecutive429`、`pauseOnRateLimit`、`rateLimitCooldownMinutes`、`maxConcurrency`。没有检测状态的账号按 `defaultEnabled` 决定是否参与周期检测
+
+账号状态包含 `accountId`、`enabled`、`status`、`stopReason`、`lastCheckedAt`、`lastPassedAt`、`consecutiveWrongAnswers`、`consecutiveRequestErrors`、`consecutive401`、`consecutive429`、`lastError`、`lastAnswer`、`pausedScheduling`、`nextCheckAt` 和对应的 `*Display` 时间。`status` 取 `idle`、`passed`、`failed`、`error`、`unauthorized`、`rate_limited`
+
+后台每 30 秒检查到期账号。由本功能暂停调度的账号在复检通过且启用 `resumeOnPass` 时恢复调度，管理员手动停用的账号不会自动恢复。连续两次 HTTP 401 且启用 `stopOnUnauthorized` 时关闭该账号的糖果检测，修复凭据后需重新启用。检测失败时展示的 `lastError` 为 Provider 提供的安全消息，保留最近 300 个字符
+
 ### 后台导入任务
 
 管理端通过后台任务导入账号，关闭页面不会取消执行。`submissionId` 为客户端生成的 UUID；同一管理员在任务记录

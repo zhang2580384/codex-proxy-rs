@@ -19,6 +19,9 @@
 > [!NOTE]
 > 支持 OpenAI（Codex）、xAI（Grok）和 Google Antigravity 账号。API Key 上游可使用 OpenAI Responses、Anthropic Messages 或 Google GenAI，支持的协议取决于所选平台。详见[账号接入](docs/api.md#账号能力导入与-oauth)
 
+> [!NOTE]
+> 本仓库在官方 v3.65.0 基础上增加了 OpenAI 账号的糖果检测：账号列表新增“糖果检测”列，可开启周期检测、立即检测，并在连续答错、请求失败或 HTTP 401/429 时按设置暂停调度或关闭检测。检测配置与状态保存在 PostgreSQL，后台 worker 每 30 秒检查到期账号。接口与字段见[账号糖果检测](docs/api.md#账号糖果检测)
+
 ## 快速预览
 
 | 登录信息 | 默认值 |
