@@ -9,6 +9,7 @@ pub mod analytics;
 pub mod audit;
 pub mod auth;
 pub mod backup;
+pub mod candy_check;
 pub mod client_distribution;
 pub mod client_keys;
 pub mod credential_file;

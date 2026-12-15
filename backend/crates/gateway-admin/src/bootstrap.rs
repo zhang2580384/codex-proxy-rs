@@ -7,7 +7,7 @@ use gateway_core::{engine::probe::AccountProbe, runtime::SnapshotControl};
 use crate::{
     AccountsService, AdminBundle, AdminConfig, AdminRuntimePorts, AdminServices, ClientConfig,
     ClientKeyService, CredentialsService, PluginDistributionPorts, PluginManagementService,
-    PluginsService, SettingsService, UsageDataService, backup, freeze_recovery,
+    PluginsService, SettingsService, UsageDataService, backup, candy_worker, freeze_recovery,
     model::AdminError,
     ports::{
         self, plugin_accounts::PluginAccountAccess, plugin_client_keys::PluginClientKeyAccess,
@@ -104,6 +104,14 @@ async fn initialize_inner(
         probe.clone(),
         upstream_info.clone(),
     );
+    let candy_check: Arc<dyn crate::CandyCheckService> = Arc::new(
+        use_case::candy_check::DefaultCandyCheckService::new(
+            store.accounts(),
+            providers.clone(),
+            probe.clone(),
+            accounts.clone(),
+        ),
+    );
     let backup_ports = store.backup();
     let backups = Arc::new(DefaultBackupService::new(
         backup_ports.repository(),
@@ -195,6 +203,7 @@ async fn initialize_inner(
         )),
         auth,
         accounts: accounts.clone(),
+        candy_check: candy_check.clone(),
         account_schedules: Arc::new(crate::AccountScheduleService {
             timezone,
             store: store.account_schedules(),
@@ -242,6 +251,7 @@ async fn initialize_inner(
         backup_task.into_worker()?,
         import_task.into_worker()?,
         freeze_recovery.into_worker()?,
+        candy_worker::CandyCheckTask::new(candy_check).into_worker()?,
         reset_credit_worker::ResetCreditAutomationTask {
             accounts,
             store: store.accounts(),

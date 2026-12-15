@@ -5,6 +5,7 @@ pub mod account_schedules;
 pub mod accounts;
 pub mod auth;
 pub mod backup;
+pub mod candy_check;
 pub mod client_distribution;
 pub mod client_keys;
 pub mod credentials;

@@ -355,6 +355,18 @@ pub trait ProviderAdmin: Send + Sync {
         input_text: &str,
     ) -> Result<Operation, ProviderAdminError>;
 
+    /// 生成糖果检测所需的 operation；未支持的 Provider 沿用普通连接测试
+    async fn candy_check_operation(
+        &self,
+        upstream_model: &UpstreamModelId,
+        input_text: &str,
+        reasoning_effort: &str,
+    ) -> Result<Operation, ProviderAdminError> {
+        let _ = reasoning_effort;
+        self.connection_test_operation(upstream_model, input_text)
+            .await
+    }
+
     /// 返回该 Provider 实际持有的 Dashboard 上游身份画像
     fn dashboard_wire_profile(&self) -> Option<DashboardWireProfile>;
 

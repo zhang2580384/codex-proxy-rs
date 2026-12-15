@@ -915,6 +915,241 @@ impl AccountStore for PgAdminAccountStore {
             .await
             .map_err(|error| admin_store_error(ENTITY, error))
     }
+
+    async fn load_candy_check_settings(
+        &self,
+    ) -> AdminStoreResult<Option<gateway_admin::model::candy_check::CandyCheckSettings>> {
+        let value: Option<String> = sqlx::query_scalar(
+            "select settings::text from account_candy_check_settings where id = 1",
+        )
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(|source| {
+            admin_store_error(
+                ENTITY,
+                postgres_unavailable("load candy check settings", source),
+            )
+        })?;
+        value
+            .map(|text| {
+                serde_json::from_str(&text).map_err(|_| {
+                    admin_store_error(
+                        ENTITY,
+                        StoreError::InvalidData {
+                            entity: ENTITY,
+                            message: "account candy check settings".to_owned(),
+                            source: None,
+                        },
+                    )
+                })
+            })
+            .transpose()
+    }
+
+    async fn save_candy_check_settings(
+        &self,
+        settings: &gateway_admin::model::candy_check::CandyCheckSettings,
+    ) -> AdminStoreResult<()> {
+        let value = serde_json::to_string(settings).map_err(|_| {
+            admin_store_error(
+                ENTITY,
+                StoreError::InvalidData {
+                    entity: ENTITY,
+                    message: "account candy check settings".to_owned(),
+                    source: None,
+                },
+            )
+        })?;
+        sqlx::query(
+            "insert into account_candy_check_settings (id, settings, updated_at)
+             values (1, $1::jsonb, now())
+             on conflict (id) do update set settings = excluded.settings, updated_at = now()",
+        )
+        .bind(value)
+        .execute(&self.pool)
+        .await
+        .map_err(|source| {
+            admin_store_error(
+                ENTITY,
+                postgres_unavailable("save candy check settings", source),
+            )
+        })?;
+        Ok(())
+    }
+
+    async fn load_candy_check_states(
+        &self,
+    ) -> AdminStoreResult<Vec<gateway_admin::model::candy_check::CandyCheckState>> {
+        let rows: Vec<CandyCheckStateRow> = sqlx::query_as(
+            "select account_id, enabled, status, stop_reason, last_checked_at,
+                    last_passed_at, consecutive_wrong_answers, consecutive_request_errors,
+                    consecutive_401, consecutive_429, last_error, last_answer,
+                    paused_scheduling, next_check_at, updated_at
+             from account_candy_check_states
+             order by account_id",
+        )
+        .fetch_all(&self.pool)
+        .await
+        .map_err(|source| {
+            admin_store_error(
+                ENTITY,
+                postgres_unavailable("load candy check states", source),
+            )
+        })?;
+        rows.into_iter().map(CandyCheckStateRow::into_state).collect()
+    }
+
+    async fn save_candy_check_state(
+        &self,
+        state: &gateway_admin::model::candy_check::CandyCheckState,
+    ) -> AdminStoreResult<()> {
+        let count = |value: u32| i32::try_from(value).unwrap_or(i32::MAX);
+        sqlx::query(
+            "insert into account_candy_check_states (
+                 account_id, enabled, status, stop_reason, last_checked_at,
+                 last_passed_at, consecutive_wrong_answers, consecutive_request_errors,
+                 consecutive_401, consecutive_429, last_error, last_answer,
+                 paused_scheduling, next_check_at, updated_at
+             ) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, now())
+             on conflict (account_id) do update set
+                 enabled = excluded.enabled,
+                 status = excluded.status,
+                 stop_reason = excluded.stop_reason,
+                 last_checked_at = excluded.last_checked_at,
+                 last_passed_at = excluded.last_passed_at,
+                 consecutive_wrong_answers = excluded.consecutive_wrong_answers,
+                 consecutive_request_errors = excluded.consecutive_request_errors,
+                 consecutive_401 = excluded.consecutive_401,
+                 consecutive_429 = excluded.consecutive_429,
+                 last_error = excluded.last_error,
+                 last_answer = excluded.last_answer,
+                 paused_scheduling = excluded.paused_scheduling,
+                 next_check_at = excluded.next_check_at,
+                 updated_at = now()",
+        )
+        .bind(&state.account_id)
+        .bind(state.enabled)
+        .bind(state.status.as_str())
+        .bind(&state.stop_reason)
+        .bind(state.last_checked_at)
+        .bind(state.last_passed_at)
+        .bind(count(state.consecutive_wrong_answers))
+        .bind(count(state.consecutive_request_errors))
+        .bind(count(state.consecutive_401))
+        .bind(count(state.consecutive_429))
+        .bind(&state.last_error)
+        .bind(&state.last_answer)
+        .bind(state.paused_scheduling)
+        .bind(state.next_check_at)
+        .execute(&self.pool)
+        .await
+        .map_err(|source| {
+            admin_store_error(
+                ENTITY,
+                postgres_unavailable("save candy check state", source),
+            )
+        })?;
+        Ok(())
+    }
+
+    async fn list_candy_check_accounts(
+        &self,
+    ) -> AdminStoreResult<Vec<gateway_admin::model::candy_check::CandyCheckAccount>> {
+        let rows: Vec<(String, String, String, i64, bool)> = sqlx::query_as(
+            "select id, provider_kind, authentication_kind, credential_revision, enabled
+             from provider_accounts
+             where provider_kind = 'openai'
+             order by id",
+        )
+        .fetch_all(&self.pool)
+        .await
+        .map_err(|source| {
+            admin_store_error(
+                ENTITY,
+                postgres_unavailable("list candy check accounts", source),
+            )
+        })?;
+        rows.into_iter()
+            .map(
+                |(account_id, provider_kind, authentication_kind, credential_revision, enabled)| {
+                    let provider_kind =
+                        gateway_core::routing::ProviderKind::new(provider_kind).map_err(|_| {
+                            admin_store_error(
+                                ENTITY,
+                                StoreError::InvalidData {
+                                    entity: ENTITY,
+                                    message: "provider kind".to_owned(),
+                                    source: None,
+                                },
+                            )
+                        })?;
+                    Ok(gateway_admin::model::candy_check::CandyCheckAccount {
+                        account_id,
+                        provider_kind,
+                        authentication_kind,
+                        credential_revision: admin_revision(credential_revision)?,
+                        enabled,
+                    })
+                },
+            )
+            .collect()
+    }
+}
+
+/// 糖果检测状态的持久化行
+#[derive(sqlx::FromRow)]
+struct CandyCheckStateRow {
+    account_id: String,
+    enabled: bool,
+    status: String,
+    stop_reason: Option<String>,
+    last_checked_at: Option<chrono::DateTime<chrono::Utc>>,
+    last_passed_at: Option<chrono::DateTime<chrono::Utc>>,
+    consecutive_wrong_answers: i32,
+    consecutive_request_errors: i32,
+    consecutive_401: i32,
+    consecutive_429: i32,
+    last_error: Option<String>,
+    last_answer: Option<String>,
+    paused_scheduling: bool,
+    next_check_at: Option<chrono::DateTime<chrono::Utc>>,
+    updated_at: chrono::DateTime<chrono::Utc>,
+}
+
+impl CandyCheckStateRow {
+    fn into_state(
+        self,
+    ) -> AdminStoreResult<gateway_admin::model::candy_check::CandyCheckState> {
+        let status = gateway_admin::model::candy_check::CandyCheckStatus::from_db(&self.status)
+            .ok_or_else(|| {
+                admin_store_error(
+                    ENTITY,
+                    StoreError::InvalidData {
+                        entity: ENTITY,
+                        message: "candy check status".to_owned(),
+                        source: None,
+                    },
+                )
+            })?;
+        let count = |value: i32| u32::try_from(value).unwrap_or(0);
+        Ok(gateway_admin::model::candy_check::CandyCheckState {
+            account_id: self.account_id,
+            enabled: self.enabled,
+            status,
+            stop_reason: self.stop_reason,
+            last_checked_at: self.last_checked_at,
+            last_passed_at: self.last_passed_at,
+            consecutive_wrong_answers: count(self.consecutive_wrong_answers),
+            consecutive_request_errors: count(self.consecutive_request_errors),
+            consecutive_401: count(self.consecutive_401),
+            consecutive_429: count(self.consecutive_429),
+            last_error: self.last_error,
+            last_answer: self.last_answer,
+            paused_scheduling: self.paused_scheduling,
+            next_check_at: self.next_check_at,
+            updated_at: self.updated_at,
+        })
+    }
 }
 
 pub(super) fn prepare_import(

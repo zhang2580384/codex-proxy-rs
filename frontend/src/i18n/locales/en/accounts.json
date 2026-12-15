@@ -1,5 +1,42 @@
 {
   "accounts": {
+    "candyCheck": {
+      "title": "Candy check",
+      "enable": "Enable candy check",
+      "run": "Check now",
+      "rule": "Only OpenAI accounts are checked. The account receives the candy problem and passes when the reply contains 21.",
+      "notEnabled": "Off",
+      "notChecked": "Not checked",
+      "passed": "Passed",
+      "failed": "Wrong answer",
+      "error": "Request failed",
+      "unauthorized": "Unauthorized",
+      "rate_limited": "Rate limited",
+      "stoppedUnauthorized": "Consecutive 401 · stopped",
+      "pausedScheduling": "Scheduling paused",
+      "settings": {
+        "title": "Candy check settings",
+        "model": "Check model",
+        "reasoningEffort": "Reasoning effort",
+        "intervalMinutes": "Check interval",
+        "requestTimeoutSeconds": "Request timeout",
+        "defaultEnabled": "Enable candy check by default for new and imported OpenAI accounts",
+        "pauseOnWrongAnswer": "Pause scheduling on wrong answers",
+        "wrongAnswerThreshold": "Wrong answers per round",
+        "wrongAnswerRetrySeconds": "Wait after wrong answer",
+        "pauseOnRequestError": "Pause scheduling on request failures",
+        "requestErrorThreshold": "Request failures per round",
+        "requestErrorRetrySeconds": "Wait after request failure",
+        "resumeOnPass": "Resume scheduling automatically when a later check passes",
+        "stopOnUnauthorized": "Disable candy check after two consecutive HTTP 401 responses",
+        "pauseOnConsecutive429": "Pause scheduling after two consecutive HTTP 429 responses",
+        "pauseOnRateLimit": "Pause candy check during HTTP 429 rate limits",
+        "rateLimitCooldownMinutes": "Rate limit pause duration",
+        "maxConcurrency": "Maximum concurrent checks",
+        "minutes": "minutes",
+        "seconds": "seconds"
+      }
+    },
     "schedule": {
       "duty": {
         "onDuty": "Schedule · On duty",

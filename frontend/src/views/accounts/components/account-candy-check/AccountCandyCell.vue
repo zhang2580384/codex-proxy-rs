@@ -1,0 +1,92 @@
+<script setup lang="ts">
+import type { Account, AccountCandyCheckSettings, AccountCandyCheckState } from '@/api'
+import { ZButton, ZSwitch } from '@codex-proxy/ui'
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { runAccountCandyCheck, setAccountCandyCheckEnabled } from '@/api'
+import { useAsyncAction } from '@/composables/useAsyncAction'
+
+const props = defineProps<{
+  account: Account
+  state?: AccountCandyCheckState
+  settings?: AccountCandyCheckSettings
+}>()
+const emit = defineEmits<{ changed: [] }>()
+const { t } = useI18n({ useScope: 'global' })
+const { loading, run } = useAsyncAction()
+
+const supported = computed(() => props.account.provider === 'openai')
+const enabled = computed(() => props.state?.enabled ?? props.settings?.defaultEnabled ?? true)
+const statusText = computed(() => {
+  if (!enabled.value)
+    return t('accounts.candyCheck.notEnabled')
+  if (!props.state || props.state.status === 'idle')
+    return t('accounts.candyCheck.notChecked')
+  return t(`accounts.candyCheck.${props.state.status}`)
+})
+const detail = computed(() => {
+  const state = props.state
+  if (!state)
+    return ''
+  if (state.stopReason === 'unauthorized')
+    return t('accounts.candyCheck.stoppedUnauthorized')
+  if (state.pausedScheduling)
+    return t('accounts.candyCheck.pausedScheduling')
+  if (state.lastError)
+    return state.lastError.length > 80 ? `${state.lastError.slice(0, 80)}…` : state.lastError
+  return ''
+})
+const statusClass = computed(() => {
+  if (!enabled.value)
+    return 'text-z-text-quaternary'
+  switch (props.state?.status) {
+    case 'passed':
+      return 'text-z-success-text'
+    case 'failed':
+    case 'error':
+    case 'unauthorized':
+    case 'rate_limited':
+      return 'text-z-error-text'
+    default:
+      return 'text-z-text-secondary'
+  }
+})
+
+async function toggle(value: boolean | string | number) {
+  if (loading.value)
+    return
+  await run(async () => {
+    await setAccountCandyCheckEnabled([props.account.id], Boolean(value))
+    emit('changed')
+  })
+}
+
+async function checkNow() {
+  await run(async () => {
+    await runAccountCandyCheck([props.account.id])
+    emit('changed')
+  })
+}
+</script>
+
+<template>
+  <div v-if="supported" class="flex min-w-0 flex-col gap-1.5">
+    <div class="flex min-w-0 items-center gap-2">
+      <ZSwitch
+        :model-value="enabled"
+        size="small"
+        :aria-label="t('accounts.candyCheck.enable')"
+        :disabled="loading"
+        @update:model-value="toggle"
+      />
+      <span class="min-w-0 truncate text-z-xs" :class="statusClass">{{ statusText }}</span>
+    </div>
+    <div class="flex min-w-0 items-center gap-2">
+      <ZButton variant="plain" size="small" class="h-5! px-1 text-z-xs" :loading="loading" :disabled="loading" @click="checkNow">
+        {{ t('accounts.candyCheck.run') }}
+      </ZButton>
+      <span v-if="detail" class="min-w-0 truncate text-z-xs text-z-error-text">{{ detail }}</span>
+    </div>
+  </div>
+  <span v-else class="text-z-text-quaternary">—</span>
+</template>

@@ -61,6 +61,12 @@ export const accountColumns = computed(() => (defineTableColumns<Account>([
     sortable: true,
   },
   {
+    key: 'candy',
+    label: t('accounts.candyCheck.title'),
+    kind: 'custom',
+    size: 'md',
+  },
+  {
     key: 'usage',
     label: t('usage.usage'),
     kind: 'custom',

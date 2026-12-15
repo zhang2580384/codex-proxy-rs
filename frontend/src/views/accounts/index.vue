@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import type { Account } from '@/api'
+import type { Account, AccountCandyCheckSettings, AccountCandyCheckState } from '@/api'
 
 import { useTableColumns, ZCard, ZCheckbox, ZConfirmDialog, ZIconButton, ZPageHeader, ZPagination, ZPopover, ZTable, ZTableColumnSettings } from '@codex-proxy/ui'
 
-import { CalendarClock, ChevronDown } from '@lucide/vue'
+import { CalendarClock, Candy, ChevronDown } from '@lucide/vue'
 import { useElementSize } from '@vueuse/core'
-import { computed, shallowRef, useTemplateRef } from 'vue'
+import { computed, shallowRef, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { getAccountCandyCheckSettings, getAccountCandyCheckStates } from '@/api'
 import AccountPlanBadge from '@/components/account-plan-badge/index.vue'
 import AccountGroupMarks from '@/components/AccountGroupMarks.vue'
 import LastUsedAtCell from '@/components/LastUsedAtCell.vue'
@@ -14,6 +15,8 @@ import ProviderIconGroup from '@/components/ProviderIconGroup.vue'
 import { useAccountGroupCatalog } from '@/composables/useAccountGroupCatalog'
 import { accountIdentityLabel } from '@/utils/accountIdentity'
 import AccountConcurrencyModal from './components/account-concurrency-modal/index.vue'
+import AccountCandyCell from './components/account-candy-check/AccountCandyCell.vue'
+import AccountCandySettingsModal from './components/account-candy-check/AccountCandySettingsModal.vue'
 import AccountConnectionTestModal from './components/account-connection-test-modal/index.vue'
 import AccountCreateModal from './components/account-create-modal/index.vue'
 import AccountImportTasks from './components/account-import-tasks/index.vue'
@@ -39,6 +42,27 @@ const { t } = useI18n({ useScope: 'global' })
 const concurrencyAccount = shallowRef<Account | null>(null)
 const showSchedule = shallowRef(false)
 const showConcurrency = shallowRef(false)
+const showCandySettings = shallowRef(false)
+const candyStates = shallowRef<Record<string, AccountCandyCheckState>>({})
+const candySettings = shallowRef<AccountCandyCheckSettings>()
+
+async function refreshCandyCheck() {
+  try {
+    const [{ states }, { settings }] = await Promise.all([
+      getAccountCandyCheckStates({ silent: true }),
+      getAccountCandyCheckSettings({ silent: true }),
+    ])
+    candyStates.value = Object.fromEntries(states.map(state => [state.accountId, state]))
+    candySettings.value = settings
+  }
+  catch {}
+}
+
+function handleCandyChanged() {
+  refreshAccountsSilently()
+  void refreshCandyCheck()
+}
+
 function openConcurrency(account: Account) {
   concurrencyAccount.value = account
   showConcurrency.value = true
@@ -88,6 +112,10 @@ const {
   handlePageSizeChange,
   handleSortChange,
 } = useAccountsQuery()
+
+watch(accounts, () => {
+  void refreshCandyCheck()
+}, { immediate: true })
 
 const {
   groups,
@@ -202,6 +230,16 @@ const {
           <template #actions>
             <ZPopover trigger="hover" placement="top" role="tooltip">
               <template #reference="{ close }">
+                <ZIconButton variant="plain" :aria-label="t('accounts.candyCheck.settings.title')" aria-haspopup="dialog" :aria-expanded="showCandySettings" @click="close(); showCandySettings = true">
+                  <Candy class="size-4.5" aria-hidden="true" />
+                </ZIconButton>
+              </template>
+              <div class="px-3 py-2 text-z-xs">
+                {{ t('accounts.candyCheck.settings.title') }}
+              </div>
+            </ZPopover>
+            <ZPopover trigger="hover" placement="top" role="tooltip">
+              <template #reference="{ close }">
                 <ZIconButton variant="plain" :aria-label="t('accounts.schedule.entry')" aria-haspopup="dialog" :aria-expanded="showSchedule" @click="close(); showSchedule = true">
                   <CalendarClock class="size-4.5" aria-hidden="true" />
                 </ZIconButton>
@@ -298,6 +336,10 @@ const {
               </div>
             </template>
 
+            <template #candy="{ row }">
+              <AccountCandyCell :account="row" :state="candyStates[row.id]" :settings="candySettings" @changed="handleCandyChanged" />
+            </template>
+
             <template #header-usage="{ column }">
               <span :title="t('accounts.fields.usageSort')">{{ column.label }}</span>
             </template>
@@ -360,6 +402,7 @@ const {
     </ZCard>
 
     <AccountSchedule v-if="showSchedule" v-model="showSchedule" @saved="refreshAccountsSilently" />
+    <AccountCandySettingsModal v-model="showCandySettings" @saved="refreshCandyCheck" />
     <AccountConcurrencyModal v-model="showConcurrency" :account="concurrencyAccount" />
 
     <AccountConnectionTestModal ref="connectionTest" @completed="refreshAccountsSilently" />

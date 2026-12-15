@@ -13,6 +13,7 @@ use serde::Deserialize;
 
 pub mod backup;
 mod bootstrap;
+mod candy_worker;
 pub mod freeze_recovery;
 pub mod model;
 pub mod ports;
@@ -30,6 +31,7 @@ pub use use_case::{
     accounts::AccountsService,
     auth::AuthService,
     backup::BackupService,
+    candy_check::CandyCheckService,
     client_distribution::ClientDistributionService,
     client_keys::ClientKeyService,
     credentials::{CredentialsService, ProviderCredentials},
@@ -209,6 +211,7 @@ pub struct AdminServices {
     key_usage: Arc<dyn KeyUsageService>,
     peer_link: Arc<dyn PeerLinkService>,
     accounts: Arc<dyn AccountsService>,
+    candy_check: Arc<dyn CandyCheckService>,
     account_groups: Arc<dyn AccountGroupService>,
     account_schedules: Arc<AccountScheduleService>,
     client_keys: Arc<dyn ClientKeyService>,
@@ -272,6 +275,11 @@ impl AdminServices {
     #[must_use]
     pub fn accounts(&self) -> &dyn AccountsService {
         self.accounts.as_ref()
+    }
+
+    #[must_use]
+    pub fn candy_check(&self) -> &dyn CandyCheckService {
+        self.candy_check.as_ref()
     }
 
     #[must_use]

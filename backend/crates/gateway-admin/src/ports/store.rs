@@ -297,6 +297,41 @@ pub trait AccountStore:
         account_ids: &[gateway_core::account::ProviderAccountId],
         context: &MutationContext,
     ) -> AdminStoreResult<()>;
+
+    /// 读取糖果检测设置；尚未保存时返回 `None`
+    async fn load_candy_check_settings(
+        &self,
+    ) -> AdminStoreResult<Option<crate::model::candy_check::CandyCheckSettings>> {
+        Ok(None)
+    }
+
+    async fn save_candy_check_settings(
+        &self,
+        _settings: &crate::model::candy_check::CandyCheckSettings,
+    ) -> AdminStoreResult<()> {
+        Ok(())
+    }
+
+    /// 读取全部逐账号糖果检测状态
+    async fn load_candy_check_states(
+        &self,
+    ) -> AdminStoreResult<Vec<crate::model::candy_check::CandyCheckState>> {
+        Ok(Vec::new())
+    }
+
+    async fn save_candy_check_state(
+        &self,
+        _state: &crate::model::candy_check::CandyCheckState,
+    ) -> AdminStoreResult<()> {
+        Ok(())
+    }
+
+    /// 检测范围内的全部 OpenAI 账号，不加载凭据、分组或额度
+    async fn list_candy_check_accounts(
+        &self,
+    ) -> AdminStoreResult<Vec<crate::model::candy_check::CandyCheckAccount>> {
+        Ok(Vec::new())
+    }
 }
 
 /// 可丢失账号运行态的管理读端口；跨存储编排由 Admin application service 拥有
