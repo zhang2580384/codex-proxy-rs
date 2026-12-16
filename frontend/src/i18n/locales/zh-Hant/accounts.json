@@ -14,6 +14,7 @@
       "rate_limited": "限流",
       "stoppedUnauthorized": "連續 401 · 已停測",
       "pausedScheduling": "已暫停排程",
+      "recent": "最近五次檢測",
       "settings": {
         "title": "糖果檢測設定",
         "model": "檢測模型",

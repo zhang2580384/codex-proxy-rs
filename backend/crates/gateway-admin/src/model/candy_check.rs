@@ -16,6 +16,17 @@ pub const CANDY_CHECK_EXPECTED_ANSWER: &str = "21";
 /// 逐账号状态中保留的回答预览长度上限
 pub const CANDY_CHECK_ANSWER_PREVIEW_LIMIT: usize = 1000;
 
+/// 逐账号状态中保留的最近检测结果数量
+pub const CANDY_CHECK_RECENT_LIMIT: usize = 5;
+
+/// 单次糖果检测的结果
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CandyCheckRecord {
+    pub status: CandyCheckStatus,
+    pub checked_at: DateTime<Utc>,
+}
+
 /// 糖果检测的全局设置
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -176,6 +187,7 @@ pub struct CandyCheckState {
     pub consecutive_429: u32,
     pub last_error: Option<String>,
     pub last_answer: Option<String>,
+    pub recent_results: Vec<CandyCheckRecord>,
     pub paused_scheduling: bool,
     pub next_check_at: Option<DateTime<Utc>>,
     pub updated_at: DateTime<Utc>,
@@ -198,9 +210,23 @@ impl CandyCheckState {
             consecutive_429: 0,
             last_error: None,
             last_answer: None,
+            recent_results: Vec::new(),
             paused_scheduling: false,
             next_check_at: None,
             updated_at: now,
+        }
+    }
+
+    /// 追加一次结果并只保留最近的上限
+    pub fn record_result(&mut self, status: CandyCheckStatus, checked_at: DateTime<Utc>) {
+        self.recent_results
+            .push(CandyCheckRecord { status, checked_at });
+        let excess = self
+            .recent_results
+            .len()
+            .saturating_sub(CANDY_CHECK_RECENT_LIMIT);
+        if excess > 0 {
+            self.recent_results.drain(..excess);
         }
     }
 }

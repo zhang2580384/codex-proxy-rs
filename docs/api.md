@@ -1840,7 +1840,7 @@ OAuth 等待回调期间允许修改代理。提交时若代理已删除、停�
 
 设置字段为 `model`、`reasoningEffort`、`intervalMinutes`、`requestTimeoutSeconds`、`defaultEnabled`、`pauseOnWrongAnswer`、`wrongAnswerThreshold`、`wrongAnswerRetrySeconds`、`pauseOnRequestError`、`requestErrorThreshold`、`requestErrorRetrySeconds`、`resumeOnPass`、`stopOnUnauthorized`、`pauseOnConsecutive429`、`pauseOnRateLimit`、`rateLimitCooldownMinutes`、`maxConcurrency`。没有检测状态的账号按 `defaultEnabled` 决定是否参与周期检测
 
-账号状态包含 `accountId`、`enabled`、`status`、`stopReason`、`lastCheckedAt`、`lastPassedAt`、`consecutiveWrongAnswers`、`consecutiveRequestErrors`、`consecutive401`、`consecutive429`、`lastError`、`lastAnswer`、`pausedScheduling`、`nextCheckAt` 和对应的 `*Display` 时间。`status` 取 `idle`、`passed`、`failed`、`error`、`unauthorized`、`rate_limited`
+账号状态包含 `accountId`、`enabled`、`status`、`stopReason`、`lastCheckedAt`、`lastPassedAt`、`consecutiveWrongAnswers`、`consecutiveRequestErrors`、`consecutive401`、`consecutive429`、`lastError`、`lastAnswer`、`recentResults`、`pausedScheduling`、`nextCheckAt` 和对应的 `*Display` 时间。`status` 取 `idle`、`passed`、`failed`、`error`、`unauthorized`、`rate_limited`。`recentResults` 按时间顺序保留最近 5 次检测结果，每项为 `{ status, checkedAt, checkedAtDisplay }`
 
 后台每 30 秒检查到期账号。由本功能暂停调度的账号在复检通过且启用 `resumeOnPass` 时恢复调度，管理员手动停用的账号不会自动恢复。连续两次 HTTP 401 且启用 `stopOnUnauthorized` 时关闭该账号的糖果检测，修复凭据后需重新启用。检测失败时展示的 `lastError` 为 Provider 提供的安全消息，保留最近 300 个字符
 

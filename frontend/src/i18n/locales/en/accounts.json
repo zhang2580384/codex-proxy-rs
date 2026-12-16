@@ -14,6 +14,7 @@
       "rate_limited": "Rate limited",
       "stoppedUnauthorized": "Consecutive 401 · stopped",
       "pausedScheduling": "Scheduling paused",
+      "recent": "Last five checks",
       "settings": {
         "title": "Candy check settings",
         "model": "Check model",

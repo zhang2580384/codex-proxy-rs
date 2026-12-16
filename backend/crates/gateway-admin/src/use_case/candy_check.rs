@@ -276,6 +276,8 @@ impl DefaultCandyCheckService {
             }
         };
 
+        let result_status = state.status;
+        state.record_result(result_status, now);
         self.accounts
             .save_candy_check_state(&state)
             .await

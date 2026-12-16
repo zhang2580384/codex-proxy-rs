@@ -1,7 +1,8 @@
 //! 糖果检测设置校验与回答判定
 
 use gateway_admin::model::candy_check::{
-    CANDY_CHECK_ANSWER_PREVIEW_LIMIT, CandyCheckSettings, candy_answer_passes, candy_answer_preview,
+    CANDY_CHECK_ANSWER_PREVIEW_LIMIT, CANDY_CHECK_RECENT_LIMIT, CandyCheckSettings,
+    CandyCheckState, CandyCheckStatus, candy_answer_passes, candy_answer_preview,
 };
 
 #[test]
@@ -48,5 +49,28 @@ fn answer_preview_is_bounded() {
     assert_eq!(
         candy_answer_preview(&answer).chars().count(),
         CANDY_CHECK_ANSWER_PREVIEW_LIMIT
+    );
+}
+
+#[test]
+fn recent_results_keep_only_the_latest_five() {
+    let start: chrono::DateTime<chrono::Utc> = "2026-01-01T00:00:00Z".parse().unwrap();
+    let mut state = CandyCheckState::new("account", true, start);
+    for index in 0..7 {
+        let status = if index % 2 == 0 {
+            CandyCheckStatus::Failed
+        } else {
+            CandyCheckStatus::Error
+        };
+        state.record_result(status, start + chrono::Duration::seconds(i64::from(index)));
+    }
+    assert_eq!(state.recent_results.len(), CANDY_CHECK_RECENT_LIMIT);
+    assert_eq!(
+        state.recent_results[0].checked_at,
+        start + chrono::Duration::seconds(2)
+    );
+    assert_eq!(
+        state.recent_results[4].checked_at,
+        start + chrono::Duration::seconds(6)
     );
 }

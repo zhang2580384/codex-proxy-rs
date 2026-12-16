@@ -23,6 +23,12 @@ export interface AccountCandyCheckSettings {
 
 export type AccountCandyCheckStatus = 'idle' | 'passed' | 'failed' | 'error' | 'unauthorized' | 'rate_limited'
 
+export interface AccountCandyCheckRecord {
+  status: AccountCandyCheckStatus
+  checkedAt: string
+  checkedAtDisplay: string
+}
+
 export interface AccountCandyCheckState {
   accountId: string
   enabled: boolean
@@ -38,6 +44,7 @@ export interface AccountCandyCheckState {
   consecutive429: number
   lastError: string | null
   lastAnswer: string | null
+  recentResults: AccountCandyCheckRecord[]
   pausedScheduling: boolean
   nextCheckAt: string | null
   nextCheckAtDisplay: string | null

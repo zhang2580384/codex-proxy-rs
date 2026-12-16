@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Account, AccountCandyCheckSettings, AccountCandyCheckState } from '@/api'
+import type { Account, AccountCandyCheckSettings, AccountCandyCheckState, AccountCandyCheckStatus } from '@/api'
 import { ZButton, ZSwitch } from '@codex-proxy/ui'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -67,6 +67,26 @@ const statusClass = computed(() => {
       return 'text-z-text-secondary'
   }
 })
+const recentSlots = computed<Array<AccountCandyCheckStatus | null>>(() => {
+  const records = (props.state?.recentResults ?? []).slice(-5)
+  const placeholders = Array.from<null>({ length: 5 - records.length }).fill(null)
+  return [...placeholders, ...records.map(record => record.status)]
+})
+
+function resultClass(status: AccountCandyCheckStatus | null) {
+  switch (status) {
+    case 'passed':
+      return 'bg-z-success'
+    case 'failed':
+    case 'error':
+    case 'unauthorized':
+      return 'bg-z-error'
+    case 'rate_limited':
+      return 'bg-z-warning'
+    default:
+      return 'bg-z-fill-secondary'
+  }
+}
 
 async function toggle(value: boolean | string | number) {
   if (loading.value)
@@ -96,6 +116,15 @@ async function checkNow() {
         @update:model-value="toggle"
       />
       <span class="min-w-0 truncate text-z-xs" :class="statusClass">{{ statusText }}</span>
+    </div>
+    <div class="flex items-center gap-1" role="img" :aria-label="t('accounts.candyCheck.recent')">
+      <span
+        v-for="(status, index) in recentSlots"
+        :key="index"
+        class="h-2 w-2 rounded-xs"
+        :class="resultClass(status)"
+        aria-hidden="true"
+      />
     </div>
     <div class="flex min-w-0 items-center gap-2">
       <ZButton variant="plain" size="small" class="h-5! px-1 text-z-xs" :loading="loading" :disabled="loading" @click="checkNow">

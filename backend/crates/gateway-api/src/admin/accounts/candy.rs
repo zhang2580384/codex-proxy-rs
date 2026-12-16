@@ -61,6 +61,7 @@ struct CandyCheckStateView {
     consecutive_429: u32,
     last_error: Option<String>,
     last_answer: Option<String>,
+    recent_results: Vec<CandyCheckRecordView>,
     paused_scheduling: bool,
     next_check_at: Option<String>,
     next_check_at_display: Option<String>,
@@ -83,6 +84,7 @@ impl CandyCheckStateView {
             consecutive_429,
             last_error,
             last_answer,
+            recent_results,
             paused_scheduling,
             next_check_at,
             updated_at,
@@ -102,6 +104,14 @@ impl CandyCheckStateView {
             consecutive_429,
             last_error,
             last_answer,
+            recent_results: recent_results
+                .into_iter()
+                .map(|record| CandyCheckRecordView {
+                    status: record.status.as_str(),
+                    checked_at: time.rfc3339(&record.checked_at),
+                    checked_at_display: time.datetime(&record.checked_at),
+                })
+                .collect(),
             paused_scheduling,
             next_check_at: next_check_at.as_ref().map(|value| time.rfc3339(value)),
             next_check_at_display: next_check_at.as_ref().map(|value| time.datetime(value)),
@@ -109,6 +119,14 @@ impl CandyCheckStateView {
             updated_at_display: time.datetime(&updated_at),
         }
     }
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct CandyCheckRecordView {
+    status: &'static str,
+    checked_at: String,
+    checked_at_display: String,
 }
 
 #[derive(Debug, Serialize)]

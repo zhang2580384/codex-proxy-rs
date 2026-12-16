@@ -984,7 +984,7 @@ impl AccountStore for PgAdminAccountStore {
             "select account_id, enabled, status, stop_reason, last_checked_at,
                     last_passed_at, consecutive_wrong_answers, consecutive_request_errors,
                     consecutive_401, consecutive_429, last_error, last_answer,
-                    paused_scheduling, next_check_at, updated_at
+                    paused_scheduling, next_check_at, recent_results::text, updated_at
              from account_candy_check_states
              order by account_id",
         )
@@ -1006,13 +1006,23 @@ impl AccountStore for PgAdminAccountStore {
         state: &gateway_admin::model::candy_check::CandyCheckState,
     ) -> AdminStoreResult<()> {
         let count = |value: u32| i32::try_from(value).unwrap_or(i32::MAX);
+        let recent_results = serde_json::to_string(&state.recent_results).map_err(|_| {
+            admin_store_error(
+                ENTITY,
+                StoreError::InvalidData {
+                    entity: ENTITY,
+                    message: "candy check results".to_owned(),
+                    source: None,
+                },
+            )
+        })?;
         sqlx::query(
             "insert into account_candy_check_states (
                  account_id, enabled, status, stop_reason, last_checked_at,
                  last_passed_at, consecutive_wrong_answers, consecutive_request_errors,
                  consecutive_401, consecutive_429, last_error, last_answer,
-                 paused_scheduling, next_check_at, updated_at
-             ) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, now())
+                 paused_scheduling, next_check_at, recent_results, updated_at
+             ) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15::jsonb, now())
              on conflict (account_id) do update set
                  enabled = excluded.enabled,
                  status = excluded.status,
@@ -1027,6 +1037,7 @@ impl AccountStore for PgAdminAccountStore {
                  last_answer = excluded.last_answer,
                  paused_scheduling = excluded.paused_scheduling,
                  next_check_at = excluded.next_check_at,
+                 recent_results = excluded.recent_results,
                  updated_at = now()",
         )
         .bind(&state.account_id)
@@ -1043,6 +1054,7 @@ impl AccountStore for PgAdminAccountStore {
         .bind(&state.last_answer)
         .bind(state.paused_scheduling)
         .bind(state.next_check_at)
+        .bind(recent_results)
         .execute(&self.pool)
         .await
         .map_err(|source| {
@@ -1118,6 +1130,7 @@ struct CandyCheckStateRow {
     last_answer: Option<String>,
     paused_scheduling: bool,
     next_check_at: Option<chrono::DateTime<chrono::Utc>>,
+    recent_results: String,
     updated_at: chrono::DateTime<chrono::Utc>,
 }
 
@@ -1135,6 +1148,17 @@ impl CandyCheckStateRow {
                 )
             })?;
         let count = |value: i32| u32::try_from(value).unwrap_or(0);
+        let recent_results: Vec<gateway_admin::model::candy_check::CandyCheckRecord> =
+            serde_json::from_str(&self.recent_results).map_err(|_| {
+                admin_store_error(
+                    ENTITY,
+                    StoreError::InvalidData {
+                        entity: ENTITY,
+                        message: "candy check results".to_owned(),
+                        source: None,
+                    },
+                )
+            })?;
         Ok(gateway_admin::model::candy_check::CandyCheckState {
             account_id: self.account_id,
             enabled: self.enabled,
@@ -1148,6 +1172,7 @@ impl CandyCheckStateRow {
             consecutive_429: count(self.consecutive_429),
             last_error: self.last_error,
             last_answer: self.last_answer,
+            recent_results,
             paused_scheduling: self.paused_scheduling,
             next_check_at: self.next_check_at,
             updated_at: self.updated_at,
