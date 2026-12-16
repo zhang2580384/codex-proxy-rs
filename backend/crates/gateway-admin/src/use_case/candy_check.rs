@@ -1,4 +1,4 @@
-//! 账号糖果检测的设置、周期执行与管理操作
+//! 账号糖果检测的设置、周期执行、最近结果保留与管理操作
 
 use std::{collections::BTreeMap, sync::Arc, time::Duration};
 
