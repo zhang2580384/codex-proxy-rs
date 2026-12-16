@@ -70,7 +70,10 @@ const statusClass = computed(() => {
 const recentSlots = computed<Array<AccountCandyCheckStatus | null>>(() => {
   const records = (props.state?.recentResults ?? []).slice(-5)
   const placeholders = Array.from<null>({ length: 5 - records.length }).fill(null)
-  return [...placeholders, ...records.map(record => record.status)]
+  return [
+    ...placeholders,
+    ...records.map(record => record.status),
+  ]
 })
 
 function resultClass(status: AccountCandyCheckStatus | null) {
